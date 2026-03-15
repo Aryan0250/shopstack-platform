@@ -17,11 +17,29 @@ function formatUserResponse(user) {
  * Format a product for API response.
  */
 function formatProductResponse(product) {
+  let priceValue = product.price;
+
+  // Handle null/undefined prices by defaulting to 0
+  if (priceValue === null || priceValue === undefined) {
+    priceValue = 0;
+  } else if (typeof priceValue === 'string') {
+    // Remove non-numeric characters (like currency symbols or thousands separators)
+    // but keep decimal point and leading minus sign.
+    priceValue = priceValue.replace(/[^0-9.-]/g, "");
+    priceValue = parseFloat(priceValue);
+  }
+  // If priceValue is already a number, parseFloat will return it as is.
+
+  // Ensure the final price is a valid number, defaulting to 0 if parsing failed
+  if (isNaN(priceValue)) {
+    priceValue = 0;
+  }
+
   return {
     id: product.id,
     name: product.name,
     description: product.description,
-    price: parseFloat(product.price),
+    price: priceValue,
     stock: product.stock,
     category: product.category,
     createdAt: product.createdAt,
@@ -49,3 +67,4 @@ module.exports = {
   formatProductResponse,
   paginate,
 };
+
