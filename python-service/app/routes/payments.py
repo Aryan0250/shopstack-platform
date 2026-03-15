@@ -17,7 +17,16 @@ def calculate_total():
     if not data or "subtotal" not in data:
         return jsonify({"error": "Missing required field: subtotal"}), 400
 
-    subtotal = float(data["subtotal"])
+    subtotal_value = data["subtotal"]
+    try:
+        # Attempt to convert subtotal to float.
+        # This will raise TypeError for None or list, and ValueError for empty string.
+        subtotal = float(subtotal_value)
+    except (TypeError, ValueError):
+        # If conversion fails due to None, empty string, or empty list (representing an empty cart),
+        # default the subtotal to 0.0 to prevent a server crash.
+        subtotal = 0.0
+
     discount_code = data.get("discount_code")
 
     tax = calculate_tax(subtotal)
@@ -66,3 +75,4 @@ def checkout():
         "message": "Payment processed successfully",
         "order": order.to_dict(),
     }), 200
+
