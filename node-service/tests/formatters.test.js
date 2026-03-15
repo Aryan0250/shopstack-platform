@@ -89,4 +89,22 @@ describe("formatProductResponse", () => {
     expect(result.price).toBe(29.99);
     expect(typeof result.price).toBe("number");
   });
+
+  // New test case for INC-007
+  test("should correctly parse price with thousands comma", () => {
+    const product = {
+      id: 2,
+      name: "Premium Laptop",
+      description: "High-end laptop",
+      price: "1,200.50", // Price with a comma
+      stock: 10,
+      category: "electronics",
+      createdAt: new Date("2024-01-01"),
+    };
+
+    const result = formatProductResponse(product);
+    expect(result.price).toBe(1200.50);
+    expect(typeof result.price).toBe("number");
+  });
 });
+

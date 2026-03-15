@@ -21,7 +21,8 @@ function formatProductResponse(product) {
     id: product.id,
     name: product.name,
     description: product.description,
-    price: parseFloat(product.price),
+    // Fix: Remove commas from the price string before parsing to float
+    price: parseFloat(String(product.price).replace(/,/g, '')),
     stock: product.stock,
     category: product.category,
     createdAt: product.createdAt,
@@ -49,3 +50,4 @@ module.exports = {
   formatProductResponse,
   paginate,
 };
+
