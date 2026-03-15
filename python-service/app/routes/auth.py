@@ -52,7 +52,7 @@ def login():
 
     is_valid = bcrypt.checkpw(
         data["password"].encode("utf-8"),
-        user.password_hash
+        user.password_hash.encode("utf-8")  # Re-encode the stored hash to bytes
     )
 
     if not is_valid:
@@ -76,3 +76,4 @@ def get_current_user():
         return jsonify({"error": "User not found"}), 404
 
     return jsonify({"user": user.to_dict()}), 200
+
