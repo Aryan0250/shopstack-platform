@@ -17,11 +17,19 @@ function formatUserResponse(user) {
  * Format a product for API response.
  */
 function formatProductResponse(product) {
+  // The product.price from Sequelize's DECIMAL type might be a Decimal object
+  // whose toString() method can include locale-specific formatting (e.g., "$1,200.00").
+  // parseFloat() cannot handle these characters and returns NaN.
+  // We convert it to a string, remove all non-numeric and non-decimal point characters,
+  // then parse it to ensure a valid float.
+  const priceString = String(product.price);
+  const cleanedPriceString = priceString.replace(/[^0-9.]/g, "");
+
   return {
     id: product.id,
     name: product.name,
     description: product.description,
-    price: parseFloat(product.price),
+    price: parseFloat(cleanedPriceString),
     stock: product.stock,
     category: product.category,
     createdAt: product.createdAt,
@@ -49,3 +57,4 @@ module.exports = {
   formatProductResponse,
   paginate,
 };
+
