@@ -86,7 +86,13 @@ def create_order():
     discount_code = data.get("discount_code")
 
     if discount_code:
-        subtotal, discount_amount = apply_discount(subtotal, discount_code)
+        # BUG FIX: The apply_discount function returns (discounted_subtotal, discount_amount).
+        # Previously, 'subtotal' was reassigned to 'discounted_subtotal' here,
+        # leading to the discount being applied twice when 'discount_amount' was
+        # later subtracted from 'total'.
+        # By only capturing 'discount_amount' and keeping 'subtotal' as the original value,
+        # the discount is applied only once in the final 'total' calculation.
+        _, discount_amount = apply_discount(subtotal, discount_code)
 
     total = subtotal + tax - discount_amount
 
@@ -117,3 +123,4 @@ def create_order():
     db.session.commit()
 
     return jsonify({"order": order.to_dict(include_items=True)}), 201
+
