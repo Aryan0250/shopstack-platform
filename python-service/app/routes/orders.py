@@ -86,9 +86,12 @@ def create_order():
     discount_code = data.get("discount_code")
 
     if discount_code:
+        # apply_discount returns the discounted subtotal and the discount amount
         subtotal, discount_amount = apply_discount(subtotal, discount_code)
 
-    total = subtotal + tax - discount_amount
+    # The 'subtotal' variable now holds the discounted value if a discount was applied.
+    # The 'total' should be calculated from this discounted subtotal plus tax.
+    total = subtotal + tax
 
     order = Order(
         user_id=int(user_id),
@@ -117,3 +120,4 @@ def create_order():
     db.session.commit()
 
     return jsonify({"order": order.to_dict(include_items=True)}), 201
+
