@@ -14,23 +14,39 @@ def calculate_total():
     """Calculate the total for a cart before placing an order."""
     data = request.get_json()
 
-    if not data or "subtotal" not in data:
-        return jsonify({"error": "Missing required field: subtotal"}), 400
+    if not data or "order_id" not in data:
+        return jsonify({"error": "Missing required field: order_id"}), 400
 
-    subtotal = float(data["subtotal"])
+    user_id = get_jwt_identity()
+    order_id = data["order_id"]
+    
+    order = Order.query.filter_by(id=order_id, user_id=int(user_id)).first()
+    if not order:
+        return jsonify({"error": "Order not found"}), 404
+
+    # Use the original subtotal from the order for calculation to prevent repeated discounts
+    original_subtotal = float(order.subtotal)
     discount_code = data.get("discount_code")
 
-    tax = calculate_tax(subtotal)
+    tax = calculate_tax(original_subtotal)
 
     discount_amount = 0
-    discounted_subtotal = subtotal
+    discounted_subtotal = original_subtotal
+    
+    # Only apply discount if a new discount code is provided AND it's not already applied
     if discount_code:
-        discounted_subtotal, discount_amount = apply_discount(subtotal, discount_code)
+        if order.discount_code and order.discount_code == discount_code:
+            # Discount already applied to this order, use its existing discounted subtotal
+            discounted_subtotal = float(order.subtotal) - float(order.discount_amount)
+            discount_amount = float(order.discount_amount)
+        else:
+            # Apply the new discount to the original subtotal
+            discounted_subtotal, discount_amount = apply_discount(original_subtotal, discount_code)
 
     total = discounted_subtotal + tax
 
     return jsonify({
-        "subtotal": subtotal,
+        "subtotal": original_subtotal, # Return original subtotal for clarity
         "discount_code": discount_code,
         "discount_amount": discount_amount,
         "discounted_subtotal": discounted_subtotal,
@@ -59,6 +75,8 @@ def checkout():
 
     # Simulate payment processing
     order.status = "paid"
+    # INC-008 fix: import logging
+    import logging
     logging.info(f"Payment processed for order {order.id}, total: {order.total}")
     db.session.commit()
 
@@ -66,3 +84,4 @@ def checkout():
         "message": "Payment processed successfully",
         "order": order.to_dict(),
     }), 200
+
