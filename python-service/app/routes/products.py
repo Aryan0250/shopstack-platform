@@ -46,7 +46,8 @@ def search_products():
     if not query:
         return jsonify({"error": "Search query parameter 'q' is required"}), 400
 
-    sql = f"SELECT * FROM products WHERE name LIKE '%{query}%' OR description LIKE '%{query}%'"
+    # Use ILIKE for case-insensitive search in PostgreSQL
+    sql = f"SELECT * FROM products WHERE name ILIKE '%{query}%' OR description ILIKE '%{query}%'"
     results = db.session.execute(db.text(sql))
 
     products = []
@@ -84,3 +85,4 @@ def create_product():
     db.session.commit()
 
     return jsonify({"product": product.to_dict()}), 201
+
