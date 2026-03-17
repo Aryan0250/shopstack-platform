@@ -53,7 +53,7 @@ def create_order():
     if not data or not data.get("items"):
         return jsonify({"error": "Order must include at least one item"}), 400
 
-    subtotal = 0
+    original_subtotal = 0 # Initialize original subtotal from items
     order_items = []
 
     for item_data in data["items"]:
@@ -69,7 +69,7 @@ def create_order():
             }), 400
 
         item_total = float(product.price) * quantity
-        subtotal += item_total
+        original_subtotal += item_total # Accumulate original subtotal
 
         order_items.append({
             "product": product,
@@ -81,18 +81,22 @@ def create_order():
     # Calculate tax and discount
     from app.services.payment_service import calculate_tax, apply_discount
 
-    tax = calculate_tax(subtotal)
+    tax = calculate_tax(original_subtotal) # Tax is calculated on the original subtotal
     discount_amount = 0
     discount_code = data.get("discount_code")
 
+    # Initialize the subtotal that will be stored in the order (potentially discounted)
+    final_subtotal_for_order = original_subtotal
     if discount_code:
-        subtotal, discount_amount = apply_discount(subtotal, discount_code)
+        # Apply discount, updating the final subtotal and capturing the discount amount
+        final_subtotal_for_order, discount_amount = apply_discount(original_subtotal, discount_code)
 
-    total = subtotal + tax - discount_amount
+    # Calculate total: discounted subtotal + tax (tax was on original subtotal)
+    total = final_subtotal_for_order + tax
 
     order = Order(
         user_id=int(user_id),
-        subtotal=subtotal,
+        subtotal=final_subtotal_for_order, # Store the discounted subtotal in the order
         tax=tax,
         discount_amount=discount_amount,
         total=total,
@@ -117,3 +121,4 @@ def create_order():
     db.session.commit()
 
     return jsonify({"order": order.to_dict(include_items=True)}), 201
+
