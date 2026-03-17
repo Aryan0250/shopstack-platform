@@ -19,7 +19,8 @@ def calculate_tax(subtotal):
     Returns:
         The tax amount rounded to 2 decimal places.
     """
-    tax = int(subtotal) // 100 * TAX_RATE
+    # Fix for INC-004: Use float division instead of integer division
+    tax = subtotal * TAX_RATE / 100
     return round(tax, 2)
 
 
@@ -43,5 +44,10 @@ def apply_discount(subtotal, discount_code):
     else:
         discount_amount = subtotal * (discount_value / 100)
 
+    # Fix for INC-011: Ensure discount_amount does not exceed the subtotal
+    # This prevents the subtotal from going negative due to repeated or excessive discounts.
+    discount_amount = min(subtotal, discount_amount)
+
     discounted_subtotal = subtotal - discount_amount
     return round(discounted_subtotal, 2), round(discount_amount, 2)
+
